@@ -30,6 +30,25 @@ module AtomicLti
         next_url
       end
 
+      # Parses one page of a list request, raising ServiceResponseError when
+      # the platform refused the request or did not answer with JSON.
+      def parse_list_page(response)
+        if !response.success?
+          raise AtomicLti::Exceptions::ServiceResponseError.new(
+            status: response.code,
+            body: response.body,
+          )
+        end
+
+        JSON.parse(response.body)
+      rescue JSON::ParserError
+        raise AtomicLti::Exceptions::ServiceResponseError.new(
+          "LTI service response was not valid JSON (status #{response.code})",
+          status: response.code,
+          body: response.body,
+        )
+      end
+
       def service_get(*args)
         logged_service_call(:get, *args)
       end

@@ -66,7 +66,7 @@ module AtomicLti
 
         members = AtomicLti::PagingHelper.paginate_request do |next_link|
           result_page = list(query: query, page_url: next_link)
-          page_body = JSON.parse(result_page.body)
+          page_body = parse_list_page(result_page)
           [page_body["members"], get_next_url(result_page)]
         end
 
@@ -75,8 +75,13 @@ module AtomicLti
       end
 
       def verify_received_user_names(names_and_roles_memberships)
-        if names_and_roles_memberships&.body.present?
-          members = JSON.parse(names_and_roles_memberships.body)["members"]
+        if names_and_roles_memberships&.success? && names_and_roles_memberships.body.present?
+          members = begin
+            JSON.parse(names_and_roles_memberships.body)["members"]
+          rescue JSON::ParserError
+            # list_all reports the unparseable page
+            nil
+          end
           if members.present? && members.all? { |member| member["name"].nil? }
             raise(
               AtomicLti::Exceptions::NamesAndRolesError,

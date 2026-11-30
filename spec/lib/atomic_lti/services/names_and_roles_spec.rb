@@ -36,7 +36,7 @@ RSpec.describe AtomicLti::Services::NamesAndRoles do
 
     it "adds a valid query string when a query argument is given" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: '{"members": []}' }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: '{"members": []}' }),
       )
       names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
       query = { role: "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner" }
@@ -53,6 +53,8 @@ RSpec.describe AtomicLti::Services::NamesAndRoles do
         allow(HTTParty).to receive(:get).and_return(
           OpenStruct.new(
             {
+              success?: true,
+              code: 200,
               body: {
                 "members": [
                   { "status" => "Active", "user_id" => "1", "roles" => ["learner"] },
@@ -77,6 +79,24 @@ RSpec.describe AtomicLti::Services::NamesAndRoles do
   end
 
   describe "list_all" do
+    it "raises a ServiceResponseError when the platform refuses the request" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/names_and_roles|).
+        to_return(status: 401, body: '{"errors":[{"message":"Invalid access token"}]}')
+      names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
+
+      expect { names_and_roles_service.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError) { |e|
+        expect(e.status).to eq 401
+      }
+    end
+
+    it "raises a ServiceResponseError when the platform answers with HTML" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/names_and_roles|).
+        to_return(status: 200, body: "<h2>This course has concluded</h2>")
+      names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
+
+      expect { names_and_roles_service.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError)
+    end
+
     it "lists all memberships in the course across multiple pages" do
       stub_names_and_roles_list_all
       names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
@@ -93,7 +113,7 @@ RSpec.describe AtomicLti::Services::NamesAndRoles do
 
     it "adds a valid query string when a query argument is given" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: '{"members": []}' }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: '{"members": []}' }),
       )
       names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
       query = { role: "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner" }
