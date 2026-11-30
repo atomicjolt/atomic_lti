@@ -1,17 +1,29 @@
+name: Pronto
+
 on: [pull_request]
 
-name: Pronto
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
 
 jobs:
   linters:
     name: Linters
     runs-on: ubuntu-latest
     steps:
+      # Full history: rugged 1.7+ sees no parents on a shallow clone's boundary
+      # commits, so pronto finds no merge base and crashes
+      # (https://github.com/prontolabs/pronto/issues/447)
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - run: |
-          git fetch --no-tags --prune --depth=10 origin +refs/heads/*:refs/remotes/origin/*
+      # Ubuntu 26.04's OpenSSL links these statically, so rugged's (pronto's)
+      # bundled libgit2 needs their dev packages to build
+      - name: Install native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libzstd-dev libjitterentropy3-dev
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -19,5 +31,7 @@ jobs:
           bundler-cache: true
 
       - name: Run Pronto
-        run: |
-          PRONTO_PULL_REQUEST_ID="${{ github.event.pull_request.number }}" PRONTO_GITHUB_ACCESS_TOKEN="${{ secrets.GITHUB_TOKEN }}" bundle exec pronto run -f github_status github_pr -c origin/${{ github.base_ref }}
+        run: bundle exec pronto run -f github_status github_pr -c origin/${{ github.base_ref }}
+        env:
+          PRONTO_PULL_REQUEST_ID: ${{ github.event.pull_request.number }}
+          PRONTO_GITHUB_ACCESS_TOKEN: "${{ github.token }}"

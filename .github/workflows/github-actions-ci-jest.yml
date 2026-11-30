@@ -4,25 +4,20 @@ on: pull_request
 
 jobs:
   jest-test:
-
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [22.x]
-
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: yarn
+          node-version-file: '.tool-versions'
+
+      # Node 25+ no longer bundles corepack, so yarn comes from npm
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: npx --yes yarn@1 install --frozen-lockfile
 
       - name: Run tests
-        run: yarn test --passWithNoTests
+        run: npx --yes yarn@1 test --passWithNoTests
