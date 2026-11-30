@@ -48,6 +48,17 @@ RSpec.describe AtomicLti::Services::NamesAndRoles do
       )
     end
 
+    it "logs that it skipped the private key check when the response is not JSON" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/names_and_roles|).
+        to_return(status: 200, body: "<h2>This course has concluded</h2>")
+      allow(Rails.logger).to receive(:warn)
+      names_and_roles_service = AtomicLti::Services::NamesAndRoles.new(id_token_decoded: @id_token_decoded)
+
+      names_and_roles_service.list
+
+      expect(Rails.logger).to have_received(:warn).with(/Skipped the Names and Roles private key check/)
+    end
+
     context "when it looks like the LTI key is set to private" do
       before do
         allow(HTTParty).to receive(:get).and_return(

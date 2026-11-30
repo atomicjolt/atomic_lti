@@ -78,8 +78,10 @@ module AtomicLti
         if names_and_roles_memberships&.success? && names_and_roles_memberships.body.present?
           members = begin
             JSON.parse(names_and_roles_memberships.body)["members"]
-          rescue JSON::ParserError
-            # list_all reports the unparseable page
+          rescue JSON::ParserError => e
+            # The body itself is logged by logged_service_call, and list_all
+            # raises ServiceResponseError for it
+            Rails.logger.warn("Skipped the Names and Roles private key check: the response was not JSON (#{e.message})")
             nil
           end
           if members.present? && members.all? { |member| member["name"].nil? }
