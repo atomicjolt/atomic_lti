@@ -15,7 +15,6 @@ jobs:
           node-version-file: '.tool-versions'
 
       # Node 25+ no longer bundles corepack, so yarn comes from npm
-
       - name: Install dependencies
         run: npx --yes yarn@1 install --frozen-lockfile
 

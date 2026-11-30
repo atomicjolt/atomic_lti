@@ -176,7 +176,8 @@ module AtomicLti
         )
         status, _headers, response = subject.call(req_env)
         expect(status).to eq(200)
-        expect(response[0]).to include('<input type="hidden" name="lti_storage_target" id="lti_storage_target" value="_parent" />')
+        expect(response[0]).
+          to include('<input type="hidden" name="lti_storage_target" id="lti_storage_target" value="_parent" />')
       end
 
       it "returns an error when the KID is missing from the JWT header" do
