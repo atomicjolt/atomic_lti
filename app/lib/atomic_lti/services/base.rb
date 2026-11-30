@@ -40,7 +40,8 @@ module AtomicLti
           )
         end
 
-        JSON.parse(response.body)
+        # A bodyless response (such as a 204) has a nil body
+        JSON.parse(response.body.to_s)
       rescue JSON::ParserError
         raise AtomicLti::Exceptions::ServiceResponseError.new(
           "LTI service response was not valid JSON (status #{response.code})",

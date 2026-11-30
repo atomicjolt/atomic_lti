@@ -37,6 +37,12 @@ RSpec.describe AtomicLti::Services::LineItems do
       }
     end
 
+    it "raises a ServiceResponseError when the platform answers without a body" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/line_items|).to_return(status: 204, body: nil)
+
+      expect { @line_item.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError, /not valid JSON/)
+    end
+
     it "raises a ServiceResponseError when the platform answers with HTML" do
       stub_request(:get, %r|/api/lti/courses/[0-9]+/line_items|).
         to_return(status: 200, body: "<h2>This course has concluded</h2>")
