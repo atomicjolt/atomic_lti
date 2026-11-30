@@ -60,7 +60,8 @@ RSpec.describe AtomicLti::Services::Results do
       stub_request(:get, %r|/line_items/[0-9]+/results|).
         to_return(status: 401, body: '{"errors":[{"message":"Invalid access token"}]}')
 
-      expect { @results_service.list_all(@line_item_id) }.to raise_error(AtomicLti::Exceptions::ServiceResponseError) { |e|
+      expect { @results_service.list_all(@line_item_id) }.
+        to raise_error(AtomicLti::Exceptions::ServiceResponseError) { |e|
         expect(e.status).to eq 401
       }
     end
@@ -69,7 +70,8 @@ RSpec.describe AtomicLti::Services::Results do
       stub_request(:get, %r|/line_items/[0-9]+/results|).
         to_return(status: 200, body: "<h2>This course has concluded</h2>")
 
-      expect { @results_service.list_all(@line_item_id) }.to raise_error(AtomicLti::Exceptions::ServiceResponseError, /not valid JSON/)
+      expect { @results_service.list_all(@line_item_id) }.
+        to raise_error(AtomicLti::Exceptions::ServiceResponseError, /not valid JSON/)
     end
 
     it "lists all results for the specified line item across multiple pages" do
