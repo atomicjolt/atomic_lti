@@ -25,7 +25,7 @@ module AtomicLti
       def list_all(line_item_id, query: {})
         AtomicLti::PagingHelper.paginate_request do |next_link|
           result_page = list(line_item_id, query: query, page_url: next_link)
-          [JSON.parse(result_page.body), get_next_url(result_page)]
+          [parse_list_page(result_page), get_next_url(result_page)]
         end
       end
 

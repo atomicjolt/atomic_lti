@@ -28,7 +28,7 @@ RSpec.describe AtomicLti::Services::Results do
 
     it "adds a valid query string when a query argument is given" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: "[]" }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: "[]" }),
       )
       query = { user_id: "6adc5f3a-27dd-4c27-82f0-c013930ccf6a" }
       @results_service.list(@line_item_id, query: query)
@@ -41,7 +41,7 @@ RSpec.describe AtomicLti::Services::Results do
 
     it "handles query params in the line item id" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: "[]" }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: "[]" }),
       )
       query = { user_id: "6adc5f3a-27dd-4c27-82f0-c013930ccf6a" }
 
@@ -56,6 +56,22 @@ RSpec.describe AtomicLti::Services::Results do
   end
 
   describe "list_all" do
+    it "raises a ServiceResponseError when the platform refuses the request" do
+      stub_request(:get, %r|/line_items/[0-9]+/results|).
+        to_return(status: 401, body: '{"errors":[{"message":"Invalid access token"}]}')
+
+      error = AtomicLti::Exceptions::ServiceResponseError
+      expect { @results_service.list_all(@line_item_id) }.to raise_error(error) { |e| expect(e.status).to eq 401 }
+    end
+
+    it "raises a ServiceResponseError when the platform answers with HTML" do
+      stub_request(:get, %r|/line_items/[0-9]+/results|).
+        to_return(status: 200, body: "<h2>This course has concluded</h2>")
+
+      error = AtomicLti::Exceptions::ServiceResponseError
+      expect { @results_service.list_all(@line_item_id) }.to raise_error(error, /not valid JSON/)
+    end
+
     it "lists all results for the specified line item across multiple pages" do
       stub_result_list_all
       results = @results_service.list_all(@line_item_id)
@@ -70,7 +86,7 @@ RSpec.describe AtomicLti::Services::Results do
 
     it "adds a valid query string when a query argument is given" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: "[]" }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: "[]" }),
       )
       query = { user_id: "6adc5f3a-27dd-4c27-82f0-c013930ccf6a" }
       @results_service.list_all(@line_item_id, query: query)

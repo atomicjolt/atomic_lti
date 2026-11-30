@@ -28,6 +28,28 @@ RSpec.describe AtomicLti::Services::LineItems do
   end
 
   describe "list_all" do
+    it "raises a ServiceResponseError when the platform refuses the request" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/line_items|).
+        to_return(status: 401, body: '{"errors":[{"message":"Invalid access token"}]}')
+
+      expect { @line_item.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError) { |e|
+        expect(e.status).to eq 401
+      }
+    end
+
+    it "raises a ServiceResponseError when the platform answers without a body" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/line_items|).to_return(status: 204, body: nil)
+
+      expect { @line_item.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError, /not valid JSON/)
+    end
+
+    it "raises a ServiceResponseError when the platform answers with HTML" do
+      stub_request(:get, %r|/api/lti/courses/[0-9]+/line_items|).
+        to_return(status: 200, body: "<h2>This course has concluded</h2>")
+
+      expect { @line_item.list_all }.to raise_error(AtomicLti::Exceptions::ServiceResponseError, /not valid JSON/)
+    end
+
     it "lists all line items in the course across multiple pages" do
       stub_line_items_list_all
       line_items = @line_item.list_all
@@ -42,7 +64,7 @@ RSpec.describe AtomicLti::Services::LineItems do
 
     it "adds a valid query string when a query argument is given" do
       allow(HTTParty).to receive(:get).and_return(
-        OpenStruct.new({ headers: {}, body: "[]" }),
+        OpenStruct.new({ headers: {}, success?: true, code: 200, body: "[]" }),
       )
       query = { resource_link_id: "6adc5f3a-27dd-4c27-82f0-c013930ccf6a" }
       @line_item.list_all(query)

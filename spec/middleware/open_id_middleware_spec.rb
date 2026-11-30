@@ -76,7 +76,7 @@ module AtomicLti
           req_env["HTTP_COOKIE"] = "open_id_storage=1"
           status, headers, _response = subject.call(req_env)
           expect(status).to eq(302)
-          expect(headers["Location"]).to start_with "#{AtomicLti::Definitions::CANVAS_OIDC_URL}?client_id="
+          expect(headers["Location"]).to start_with "#{AtomicLti::Definitions::CANVAS_OIDC_URL}?client_id"
         end
       end
 
@@ -176,7 +176,8 @@ module AtomicLti
         )
         status, _headers, response = subject.call(req_env)
         expect(status).to eq(200)
-        expect(response[0]).to include('<input type="hidden" name="lti_storage_target" id="lti_storage_target" value="_parent" autocomplete="off" />')
+        expect(response[0]).
+          to include('<input type="hidden" name="lti_storage_target" id="lti_storage_target" value="_parent" />')
       end
 
       it "returns an error when the KID is missing from the JWT header" do

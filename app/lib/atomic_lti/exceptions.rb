@@ -101,6 +101,18 @@ module AtomicLti
     class PaginationLimitExceeded < AtomicLtiException
     end
 
+    # The platform answered a service request with an error status or a body
+    # that is not JSON (Canvas sends an HTML page for some refusals).
+    class ServiceResponseError < AtomicLtiException
+      attr_reader :status, :body
+
+      def initialize(msg = nil, status: nil, body: nil)
+        @status = status
+        @body = body
+        super(msg || "LTI service request failed with status #{status}")
+      end
+    end
+
     class InvalidPlatformNotification < AtomicLtiException; end
   end
 end
